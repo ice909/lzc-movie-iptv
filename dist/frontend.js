@@ -12,6 +12,7 @@ var ChannelPage = defineComponent({
   name: "IptvChannelPage",
   setup() {
     const channels = ref([]);
+    const failedLogoUrls = ref(/* @__PURE__ */ new Set());
     const sources = ref([]);
     const keyword = ref("");
     const selectedGroup = ref("");
@@ -196,7 +197,15 @@ var ChannelPage = defineComponent({
         { class: "iptv-grid" },
         visibleChannels().map(
           (channel) => h("article", { key: channel.id, class: "iptv-card" }, [
-            channel.logo ? h("img", { class: "iptv-logo", src: ctx.media.getImageProxyUrl(channel.logo), alt: "" }) : h("div", { class: "iptv-logo iptv-logo-empty" }, "TV"),
+            channel.logo && !failedLogoUrls.value.has(channel.logo) ? h("img", {
+              class: "iptv-logo",
+              src: channel.logo,
+              alt: "",
+              referrerpolicy: "no-referrer",
+              onError: () => {
+                failedLogoUrls.value = /* @__PURE__ */ new Set([...failedLogoUrls.value, channel.logo]);
+              }
+            }) : h("div", { class: "iptv-logo iptv-logo-empty" }, "TV"),
             h("div", { class: "iptv-card-info" }, [
               h("strong", { title: channel.title }, channel.title),
               h("small", `${channel.group} · ${channel.sourceName}`)
