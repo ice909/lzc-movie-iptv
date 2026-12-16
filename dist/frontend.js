@@ -135,8 +135,7 @@ var ChannelPage = defineComponent({
     return () => h("main", { class: "iptv-page" }, [
       h("header", { class: "iptv-header" }, [
         h("div", [
-          h("h1", "电视直播"),
-          h("p", "公开 M3U 订阅 · 频道直连播放")
+          h("h1", "电视直播")
         ]),
         h(
           ctx.ui.components.Button,
@@ -154,12 +153,16 @@ var ChannelPage = defineComponent({
           }),
           h(ctx.ui.components.Input, {
             modelValue: sourceUrl.value,
-            placeholder: "公开 M3U 地址（HTTP/HTTPS）",
+            placeholder: "M3U 订阅地址",
             "onUpdate:modelValue": (value) => sourceUrl.value = value
           }),
           h(
             ctx.ui.components.Button,
-            { disabled: loading.value || !sourceUrl.value.trim(), onClick: addSource },
+            {
+              class: "iptv-add-source",
+              disabled: loading.value || !sourceUrl.value.trim(),
+              onClick: addSource
+            },
             { default: () => "添加" }
           )
         ]),
@@ -197,14 +200,26 @@ var ChannelPage = defineComponent({
         h(
           ctx.ui.components.Button,
           {
+            class: "iptv-favorites-button",
             variant: favoritesOnly.value ? "primary" : "default",
             onClick: () => favoritesOnly.value = !favoritesOnly.value
           },
           { default: () => "只看收藏" }
         ),
-        h("span", { class: "iptv-updated" }, [
-          fetchedAt.value ? `更新于 ${new Date(fetchedAt.value).toLocaleString()}` : ""
-        ])
+        h(
+          "span",
+          {
+            class: "iptv-updated",
+            title: fetchedAt.value ? new Date(fetchedAt.value).toLocaleString() : ""
+          },
+          fetchedAt.value ? `更新 ${new Date(fetchedAt.value).toLocaleString(void 0, {
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+          })}` : ""
+        )
       ]),
       sourceErrors.value.length ? h(
         "div",
