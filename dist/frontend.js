@@ -119,9 +119,6 @@ var ChannelPage = defineComponent({
           { default: () => "刷新订阅" }
         )
       ]),
-      h("section", { class: "iptv-expiry-note" }, [
-        "上游直播地址可能随时失效。频道列表每 6 小时自动更新，也可手动刷新；若播放失败，请刷新后重试。仅添加和观看你有权访问的频道。"
-      ]),
       h("section", { class: "iptv-source-form" }, [
         h("h2", "订阅源"),
         h("div", { class: "iptv-form-row" }, [
