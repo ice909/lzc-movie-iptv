@@ -291,7 +291,7 @@ var HomeSection = defineComponent({
         {
           class: "iptv-home-section",
           title: "电视直播",
-          moreText: "更多",
+          titleClickable: true,
           maskVariant: "landscape",
           contentGapClass: "gap-12px",
           "data-section-id": props.sectionId,
@@ -309,12 +309,14 @@ var HomeSection = defineComponent({
                 onClick: () => play(channel)
               },
               [
-                renderChannelLogo(channel, failedLogoUrls, "iptv-home-logo"),
+                h(
+                  "span",
+                  { class: "iptv-home-logo-frame" },
+                  renderChannelLogo(channel, failedLogoUrls, "iptv-home-logo")
+                ),
                 h("span", { class: "iptv-home-card-info" }, [
-                  h("strong", channel.title),
-                  h("small", channel.group)
-                ]),
-                h("span", { class: "iptv-home-card-arrow", "aria-hidden": "true" }, "›")
+                  h("strong", channel.title)
+                ])
               ]
             )
           ) : h(

@@ -160,53 +160,57 @@
 
 .iptv-home-card {
   display: flex;
-  flex: 0 0 250px;
-  align-items: center;
-  gap: 10px;
-  height: 76px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-border, #ddd);
-  border-radius: 10px;
-  background: var(--color-background, #fff);
+  flex: 0 0 180px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-text, inherit);
   text-align: left;
   cursor: pointer;
 }
 
 .iptv-home-card:hover {
-  border-color: var(--color-primary, #4d70ff);
+  color: var(--color-primary, #4d70ff);
+}
+
+.iptv-home-logo-frame {
+  display: grid;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-fill, #eee);
 }
 
 .iptv-home-logo {
-  width: 48px;
-  height: 40px;
-  flex: none;
+  width: 78%;
+  height: 76%;
   object-fit: contain;
 }
 
 .iptv-home-card-info {
   display: grid;
-  flex: 1 1 0;
+  flex: 0 0 auto;
   min-width: 0;
-  gap: 4px;
-}
-
-.iptv-home-card-info strong,
-.iptv-home-card-info small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.iptv-home-card-arrow {
-  color: var(--color-text-secondary, #777);
-  font-size: 22px;
+.iptv-home-card-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
 }
 
 .iptv-home-empty {
   display: grid;
-  min-width: 250px;
-  min-height: 76px;
+  min-width: 180px;
+  min-height: 110px;
   place-items: center;
   color: var(--color-text-secondary, #777);
   font-size: 14px;
@@ -218,7 +222,7 @@
   }
 
   .iptv-home-card {
-    flex-basis: 220px;
+    flex-basis: 150px;
   }
 
   .iptv-form-row,
