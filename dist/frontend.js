@@ -8,6 +8,43 @@ function definePlugin(register) {
 }
 
 // src/frontend.js
+function renderChannelLogo(channel, failedLogoUrls, className = "iptv-logo") {
+  if (!channel.logo || failedLogoUrls.value.has(channel.logo)) {
+    return h("div", { class: `${className} iptv-logo-empty` }, "TV");
+  }
+  return h("img", {
+    class: className,
+    src: channel.logo,
+    alt: "",
+    referrerpolicy: "no-referrer",
+    onError: () => {
+      failedLogoUrls.value = /* @__PURE__ */ new Set([...failedLogoUrls.value, channel.logo]);
+    }
+  });
+}
+async function playChannels(channels, index) {
+  if (index < 0) return;
+  const start = Math.max(0, index - 50);
+  const items = channels.slice(start, start + 100).map((item) => ({
+    id: item.id,
+    title: item.title,
+    url: item.url,
+    ...item.logo ? { logo: item.logo } : {},
+    isLive: true
+  }));
+  try {
+    await ctx.player.playCustomStream({ items, startIndex: index - start });
+  } catch (reason) {
+    ctx.ui.toast.error(reason?.message || String(reason));
+  }
+}
+async function openChannelPage() {
+  try {
+    await ctx.navigation.openPluginPage("channels", {}, ctx.plugin.id);
+  } catch (reason) {
+    ctx.ui.toast.error(reason?.message || String(reason));
+  }
+}
 var ChannelPage = defineComponent({
   name: "IptvChannelPage",
   setup() {
@@ -92,19 +129,7 @@ var ChannelPage = defineComponent({
     async function play(channel) {
       const list = visibleChannels();
       const index = list.findIndex((item) => item.id === channel.id);
-      const start = Math.max(0, index - 50);
-      const items = list.slice(start, start + 100).map((item) => ({
-        id: item.id,
-        title: item.title,
-        url: item.url,
-        ...item.logo ? { logo: item.logo } : {},
-        isLive: true
-      }));
-      try {
-        await ctx.player.playCustomStream({ items, startIndex: index - start });
-      } catch (reason) {
-        ctx.ui.toast.error(reason?.message || String(reason));
-      }
+      await playChannels(list, index);
     }
     onMounted(() => load());
     return () => h("main", { class: "iptv-page" }, [
@@ -194,15 +219,7 @@ var ChannelPage = defineComponent({
         { class: "iptv-grid" },
         visibleChannels().map(
           (channel) => h("article", { key: channel.id, class: "iptv-card" }, [
-            channel.logo && !failedLogoUrls.value.has(channel.logo) ? h("img", {
-              class: "iptv-logo",
-              src: channel.logo,
-              alt: "",
-              referrerpolicy: "no-referrer",
-              onError: () => {
-                failedLogoUrls.value = /* @__PURE__ */ new Set([...failedLogoUrls.value, channel.logo]);
-              }
-            }) : h("div", { class: "iptv-logo iptv-logo-empty" }, "TV"),
+            renderChannelLogo(channel, failedLogoUrls),
             h("div", { class: "iptv-card-info" }, [
               h("strong", { title: channel.title }, channel.title),
               h("small", `${channel.group} · ${channel.sourceName}`)
@@ -224,6 +241,77 @@ var ChannelPage = defineComponent({
     ]);
   }
 });
+var HomeSection = defineComponent({
+  name: "IptvHomeSection",
+  props: { sectionId: { type: String, required: true } },
+  setup(props) {
+    const channels = ref([]);
+    const failedLogoUrls = ref(/* @__PURE__ */ new Set());
+    const loading = ref(true);
+    const loadFailed = ref(false);
+    async function load() {
+      try {
+        const result = await ctx.plugin.invoke("getChannels");
+        channels.value = result.channels;
+      } catch {
+        loadFailed.value = true;
+      } finally {
+        loading.value = false;
+      }
+    }
+    const featuredChannels = () => {
+      const favorites = channels.value.filter((channel) => channel.favorite);
+      const others = channels.value.filter((channel) => !channel.favorite);
+      return [...favorites, ...others].slice(0, 8);
+    };
+    async function play(channel) {
+      const list = featuredChannels();
+      await playChannels(list, list.findIndex((item) => item.id === channel.id));
+    }
+    onMounted(load);
+    return () => {
+      const featured = featuredChannels();
+      return h(
+        ctx.ui.components.Section,
+        {
+          class: "iptv-home-section",
+          title: "电视直播",
+          moreText: "更多",
+          maskVariant: "landscape",
+          contentGapClass: "gap-12px",
+          "data-section-id": props.sectionId,
+          onMore: openChannelPage
+        },
+        {
+          default: () => featured.length ? featured.map(
+            (channel) => h(
+              "button",
+              {
+                key: channel.id,
+                type: "button",
+                class: "iptv-home-card",
+                title: `播放 ${channel.title}`,
+                onClick: () => play(channel)
+              },
+              [
+                renderChannelLogo(channel, failedLogoUrls, "iptv-home-logo"),
+                h("span", { class: "iptv-home-card-info" }, [
+                  h("strong", channel.title),
+                  h("small", channel.group)
+                ]),
+                h("span", { class: "iptv-home-card-arrow", "aria-hidden": "true" }, "›")
+              ]
+            )
+          ) : h(
+            "div",
+            { class: "iptv-home-empty", role: "status" },
+            loading.value ? "正在加载频道…" : loadFailed.value ? "频道暂不可用，请进入电视直播页查看订阅状态" : "暂无可展示频道"
+          )
+        }
+      );
+    };
+  }
+});
 var ctx;
 var frontend_default = definePlugin((pluginContext) => {
   ctx = pluginContext;
@@ -233,7 +321,7 @@ var frontend_default = definePlugin((pluginContext) => {
   });
   return {
     sidebarPages: [{ id: "channels", component: ChannelPage, label: "电视直播", icon: "pc-sidebar-movie" }],
-    homeSections: [{ id: "featured", component: ChannelPage, label: "电视直播", order: 90 }],
+    homeSections: [{ id: "featured", component: HomeSection, label: "电视直播", order: 90 }],
     dispose: unregisterTranslations
   };
 });
