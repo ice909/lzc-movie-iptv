@@ -294,7 +294,7 @@ const HomeSection = defineComponent({
     const featuredChannels = () => {
       const favorites = channels.value.filter((channel) => channel.favorite)
       const others = channels.value.filter((channel) => !channel.favorite)
-      return [...favorites, ...others].slice(0, 8)
+      return [...favorites, ...others].slice(0, 4)
     }
 
     async function play(channel) {
@@ -313,6 +313,8 @@ const HomeSection = defineComponent({
           title: "电视直播",
           titleClickable: true,
           maskVariant: "landscape",
+          scrollable: false,
+          contentClass: "iptv-home-grid",
           contentGapClass: "gap-12px",
           "data-section-id": props.sectionId,
           onMore: openChannelPage,

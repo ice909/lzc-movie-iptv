@@ -135,7 +135,9 @@
 }
 .iptv-home-card {
   display: flex;
-  flex: 0 0 180px;
+  flex: 1 1 220px;
+  max-width: 300px;
+  min-width: 0;
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
@@ -188,8 +190,15 @@
   .iptv-page {
     padding: 12px;
   }
+  .iptv-home-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
   .iptv-home-card {
-    flex-basis: 150px;
+    flex: none;
+    width: 100%;
+    max-width: none;
   }
   .iptv-form-row,
   .iptv-controls {
