@@ -1,0 +1,13 @@
+{
+  "name": "lzc-movie-iptv",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "lzc-plugin build --external vue",
+    "test": "npm run build && node --test"
+  },
+  "devDependencies": {
+    "@lzc-movie/plugin-sdk": "file:../../workspace/lzc-movie/packages/plugin-sdk"
+  }
+}

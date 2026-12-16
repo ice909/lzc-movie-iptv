@@ -1,0 +1,144 @@
+.iptv-page {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  color: var(--color-text, inherit);
+}
+
+.iptv-header,
+.iptv-controls,
+.iptv-form-row,
+.iptv-source-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.iptv-header {
+  justify-content: space-between;
+}
+
+.iptv-header h1,
+.iptv-source-form h2 {
+  margin: 0;
+}
+
+.iptv-header p,
+.iptv-updated,
+.iptv-card small {
+  color: var(--color-text-secondary, #777);
+}
+
+.iptv-header p {
+  margin: 4px 0 0;
+}
+
+.iptv-expiry-note,
+.iptv-warning,
+.iptv-error {
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--color-warning-bg, #fff4d6);
+  color: var(--color-text, #554000);
+}
+
+.iptv-warning,
+.iptv-error {
+  background: var(--color-danger-bg, #fff0f0);
+  color: var(--color-danger, #a12626);
+}
+
+.iptv-source-form,
+.iptv-card {
+  border: 1px solid var(--color-border, #ddd);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.iptv-form-row > :nth-child(2) {
+  flex: 1;
+}
+
+.iptv-source-list {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin: 12px 0 0;
+  list-style: none;
+}
+
+.iptv-source-list li {
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.iptv-source-list li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iptv-controls > :first-child {
+  flex: 1;
+}
+
+.iptv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.iptv-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iptv-logo {
+  width: 52px;
+  height: 40px;
+  object-fit: contain;
+  flex: none;
+}
+
+.iptv-logo-empty {
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--color-fill, #eee);
+  color: var(--color-text-secondary, #777);
+}
+
+.iptv-card-info {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.iptv-card-info strong,
+.iptv-card-info small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iptv-empty,
+.iptv-footer {
+  padding: 16px;
+  text-align: center;
+  color: var(--color-text-secondary, #777);
+}
+
+@media (max-width: 640px) {
+  .iptv-page {
+    padding: 12px;
+  }
+
+  .iptv-form-row,
+  .iptv-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

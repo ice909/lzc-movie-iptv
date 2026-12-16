@@ -1,0 +1,246 @@
+import { defineComponent, h, onMounted, ref } from "vue"
+import { definePlugin } from "@lzc-movie/plugin-sdk/frontend"
+import "./frontend.css"
+
+const ChannelPage = defineComponent({
+  name: "IptvChannelPage",
+  setup() {
+    const channels = ref([])
+    const sources = ref([])
+    const keyword = ref("")
+    const selectedGroup = ref("")
+    const favoritesOnly = ref(false)
+    const sourceName = ref("")
+    const sourceUrl = ref("")
+    const loading = ref(false)
+    const error = ref("")
+    const sourceErrors = ref([])
+    const fetchedAt = ref(0)
+
+    async function load(forceRefresh = false) {
+      loading.value = true
+      error.value = ""
+      try {
+        const [result, subscriptions] = await Promise.all([
+          ctx.plugin.invoke("getChannels", { forceRefresh }),
+          ctx.plugin.invoke("listSubscriptions"),
+        ])
+        channels.value = result.channels
+        sourceErrors.value = result.sourceErrors || []
+        fetchedAt.value = result.fetchedAt
+        sources.value = subscriptions
+      } catch (reason) {
+        error.value = reason?.message || String(reason)
+        ctx.ui.toast.error(`频道加载失败：${error.value}`)
+      } finally {
+        loading.value = false
+      }
+    }
+
+    async function addSource() {
+      try {
+        await ctx.plugin.invoke("addSubscription", {
+          name: sourceName.value,
+          url: sourceUrl.value,
+        })
+        sourceName.value = ""
+        sourceUrl.value = ""
+        await load(true)
+        ctx.ui.toast.success("订阅源已添加")
+      } catch (reason) {
+        ctx.ui.toast.error(reason?.message || String(reason))
+      }
+    }
+
+    async function removeSource(source) {
+      const confirmed = await ctx.ui.confirm({
+        title: "移除订阅源",
+        message: `确定移除「${source.name}」吗？`,
+        confirmText: "移除",
+      })
+      if (!confirmed) return
+      try {
+        await ctx.plugin.invoke("removeSubscription", { sourceId: source.id })
+        await load(true)
+      } catch (reason) {
+        ctx.ui.toast.error(reason?.message || String(reason))
+      }
+    }
+
+    const groups = () => [...new Set(channels.value.map((channel) => channel.group))].sort()
+    const visibleChannels = () => {
+      const query = keyword.value.trim().toLowerCase()
+      return channels.value.filter((channel) => {
+        if (selectedGroup.value && channel.group !== selectedGroup.value) return false
+        if (favoritesOnly.value && !channel.favorite) return false
+        return !query || `${channel.title} ${channel.group} ${channel.sourceName}`.toLowerCase().includes(query)
+      })
+    }
+
+    async function toggleFavorite(channel) {
+      try {
+        const result = await ctx.plugin.invoke("toggleFavorite", { channelId: channel.id })
+        channels.value = channels.value.map((item) =>
+          item.id === channel.id ? { ...item, favorite: result.favorite } : item
+        )
+      } catch (reason) {
+        ctx.ui.toast.error(reason?.message || String(reason))
+      }
+    }
+
+    async function play(channel) {
+      const list = visibleChannels()
+      const index = list.findIndex((item) => item.id === channel.id)
+      const start = Math.max(0, index - 50)
+      const items = list.slice(start, start + 100).map((item) => ({
+        id: item.id,
+        title: item.title,
+        url: item.url,
+        ...(item.logo ? { logo: item.logo } : {}),
+        isLive: true,
+      }))
+      try {
+        await ctx.player.playCustomStream({ items, startIndex: index - start })
+      } catch (reason) {
+        ctx.ui.toast.error(reason?.message || String(reason))
+      }
+    }
+
+    onMounted(() => load())
+
+    return () =>
+      h("main", { class: "iptv-page" }, [
+        h("header", { class: "iptv-header" }, [
+          h("div", [
+            h("h1", "电视直播"),
+            h("p", "公开 M3U 订阅 · 频道直连播放"),
+          ]),
+          h(
+            ctx.ui.components.Button,
+            { loading: loading.value, onClick: () => load(true) },
+            { default: () => "刷新订阅" }
+          ),
+        ]),
+        h("section", { class: "iptv-expiry-note" }, [
+          "上游直播地址可能随时失效。频道列表每 6 小时自动更新，也可手动刷新；若播放失败，请刷新后重试。仅添加和观看你有权访问的频道。",
+        ]),
+        h("section", { class: "iptv-source-form" }, [
+          h("h2", "订阅源"),
+          h("div", { class: "iptv-form-row" }, [
+            h(ctx.ui.components.Input, {
+              modelValue: sourceName.value,
+              placeholder: "名称（可选）",
+              "onUpdate:modelValue": (value) => (sourceName.value = value),
+            }),
+            h(ctx.ui.components.Input, {
+              modelValue: sourceUrl.value,
+              placeholder: "公开 M3U 地址（HTTP/HTTPS）",
+              "onUpdate:modelValue": (value) => (sourceUrl.value = value),
+            }),
+            h(
+              ctx.ui.components.Button,
+              { disabled: loading.value || !sourceUrl.value.trim(), onClick: addSource },
+              { default: () => "添加" }
+            ),
+          ]),
+          h(
+            "ul",
+            { class: "iptv-source-list" },
+            sources.value.map((source) =>
+              h("li", { key: source.id }, [
+                h("span", `${source.name} · ${source.url}`),
+                h(
+                  ctx.ui.components.Button,
+                  { variant: "text", onClick: () => removeSource(source) },
+                  { default: () => "移除" }
+                ),
+              ])
+            )
+          ),
+        ]),
+        h("section", { class: "iptv-controls" }, [
+          h(ctx.ui.components.Input, {
+            modelValue: keyword.value,
+            placeholder: "搜索频道或分组",
+            clearable: true,
+            "onUpdate:modelValue": (value) => (keyword.value = value),
+          }),
+          h(ctx.ui.components.Select, {
+            modelValue: selectedGroup.value,
+            placeholder: "全部分组",
+            options: [
+              { label: "全部分组", value: "" },
+              ...groups().map((group) => ({ label: group, value: group })),
+            ],
+            "onUpdate:modelValue": (value) => (selectedGroup.value = value),
+          }),
+          h(
+            ctx.ui.components.Button,
+            {
+              variant: favoritesOnly.value ? "primary" : "default",
+              onClick: () => (favoritesOnly.value = !favoritesOnly.value),
+            },
+            { default: () => "只看收藏" }
+          ),
+          h("span", { class: "iptv-updated" }, [
+            fetchedAt.value ? `更新于 ${new Date(fetchedAt.value).toLocaleString()}` : "",
+          ]),
+        ]),
+        sourceErrors.value.length
+          ? h(
+              "div",
+              { class: "iptv-warning", role: "status" },
+              sourceErrors.value.map((item) => `${item.sourceName}：${item.message}`).join("；")
+            )
+          : null,
+        error.value ? h("div", { class: "iptv-error", role: "alert" }, error.value) : null,
+        loading.value && !channels.value.length
+          ? h("div", { class: "iptv-empty" }, "正在加载频道…")
+          : null,
+        !loading.value && !channels.value.length
+          ? h("div", { class: "iptv-empty" }, "暂无频道，请检查订阅源后刷新。")
+          : null,
+        h(
+          "section",
+          { class: "iptv-grid" },
+          visibleChannels().map((channel) =>
+            h("article", { key: channel.id, class: "iptv-card" }, [
+              channel.logo
+                ? h("img", { class: "iptv-logo", src: ctx.media.getImageProxyUrl(channel.logo), alt: "" })
+                : h("div", { class: "iptv-logo iptv-logo-empty" }, "TV"),
+              h("div", { class: "iptv-card-info" }, [
+                h("strong", { title: channel.title }, channel.title),
+                h("small", `${channel.group} · ${channel.sourceName}`),
+              ]),
+              h(
+                ctx.ui.components.Button,
+                { variant: channel.favorite ? "primary" : "text", onClick: () => toggleFavorite(channel) },
+                { default: () => (channel.favorite ? "★" : "☆") }
+              ),
+              h(
+                ctx.ui.components.Button,
+                { variant: "primary", onClick: () => play(channel) },
+                { default: () => "播放" }
+              ),
+            ])
+          )
+        ),
+        h("footer", { class: "iptv-footer" }, `共 ${visibleChannels().length} 个频道`),
+      ])
+  },
+})
+
+let ctx
+
+export default definePlugin((pluginContext) => {
+  ctx = pluginContext
+  const unregisterTranslations = ctx.ui.registerTranslations({
+    "zh-CN": { iptv: "电视直播" },
+    "en-US": { iptv: "IPTV" },
+  })
+  return {
+    sidebarPages: [{ id: "channels", component: ChannelPage, label: "电视直播", icon: "pc-sidebar-movie" }],
+    homeSections: [{ id: "featured", component: ChannelPage, label: "电视直播", order: 90 }],
+    dispose: unregisterTranslations,
+  }
+})
