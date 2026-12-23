@@ -6,7 +6,6 @@ const DEFAULT_SOURCE = {
 const CACHE_KEY = "channel-snapshot"
 const SOURCE_KEY = "subscriptions"
 const VALIDATOR_KEY = "source-validators"
-const FAVORITES_KEY = "favorites"
 const CHANNEL_CACHE_TTL_SEC = 6 * 60 * 60
 const STALE_SOURCE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 const MAX_PLAYLIST_CHARS = 8 * 1024 * 1024
@@ -42,11 +41,6 @@ function getSubscriptions() {
 function getValidators() {
   const stored = host.kv.get(VALIDATOR_KEY)
   return stored.found && stored.value && typeof stored.value === "object" ? stored.value : {}
-}
-
-function getFavorites() {
-  const stored = host.kv.get(FAVORITES_KEY)
-  return stored.found && Array.isArray(stored.value) ? stored.value : []
 }
 
 function validateSourceUrl(rawUrl) {
@@ -256,12 +250,10 @@ async function fetchSnapshot({ forceRefresh = false } = {}) {
   return snapshot
 }
 
-function filterChannels(snapshot, { keyword = "", group = "", favoritesOnly = false } = {}) {
+function filterChannels(snapshot, { keyword = "", group = "" } = {}) {
   const query = String(keyword).trim().toLowerCase()
-  const favoriteIds = new Set(getFavorites())
   const channels = (snapshot.channels || []).filter((channel) => {
     if (group && channel.group !== group) return false
-    if (favoritesOnly && !favoriteIds.has(channel.id)) return false
     if (
       query &&
       !`${channel.title} ${channel.group} ${channel.sourceName}`.toLowerCase().includes(query)
@@ -271,10 +263,7 @@ function filterChannels(snapshot, { keyword = "", group = "", favoritesOnly = fa
     return true
   })
   return {
-    channels: channels.map((channel) => ({
-      ...channel,
-      favorite: favoriteIds.has(channel.id),
-    })),
+    channels,
     fetchedAt: snapshot.fetchedAt,
     stale: Boolean(snapshot.stale),
     staleSources: snapshot.staleSources || [],
@@ -312,7 +301,7 @@ module.exports = {
         name: sourceName,
         url: normalizedUrl,
       }
-      host.kv.set(SOURCE_KEY, [...subscriptions, source])
+      host.kv.set(SOURCE_KEY, [source, ...subscriptions])
       invalidateChannels()
       return source
     },
@@ -325,22 +314,8 @@ module.exports = {
       const validators = getValidators()
       delete validators[sourceId]
       host.kv.set(VALIDATOR_KEY, validators)
-      host.kv.set(
-        FAVORITES_KEY,
-        getFavorites().filter((id) => !id.startsWith(`${sourceId}:`))
-      )
       invalidateChannels()
       return { removed: true }
-    },
-
-    toggleFavorite({ channelId }) {
-      if (typeof channelId !== "string" || !channelId) throw new Error("频道无效")
-      const favorites = getFavorites()
-      const index = favorites.indexOf(channelId)
-      if (index >= 0) favorites.splice(index, 1)
-      else favorites.push(channelId)
-      host.kv.set(FAVORITES_KEY, favorites)
-      return { favorite: index < 0 }
     },
   },
 }

@@ -3,7 +3,7 @@
   "apiVersion": "2.0",
   "id": "iptv",
   "name": "IPTV 电视直播",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "导入公开 M3U 订阅，浏览和播放直播频道",
   "runtime": {
     "backend": "src/backend.js",

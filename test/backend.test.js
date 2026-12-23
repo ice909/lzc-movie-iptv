@@ -52,12 +52,14 @@ function createPluginHost({ nowFn = () => Date.now(), fetchImpl }) {
   const sandbox = { module: { exports: {} }, exports: {}, URL, host }
   vm.createContext(sandbox)
   vm.runInContext(backendCode, sandbox)
+  const actions = (sandbox.module.exports.default || sandbox.module.exports).actions
   return {
-    invoke: (name, payload = {}) => (sandbox.module.exports.default || sandbox.module.exports).actions[name](payload),
+    actions,
+    invoke: (name, payload = {}) => actions[name](payload),
   }
 }
 
-test("fetches public M3U, caches it, then refreshes expired links", async () => {
+test("fetches public M3U, caches it, then refreshes expired links without favorite fields", async () => {
   let now = 1_000_000
   let requests = 0
   let playlistUrl = "https://stream.example/old.m3u8"
@@ -70,9 +72,12 @@ test("fetches public M3U, caches it, then refreshes expired links", async () => 
     },
   })
 
+  assert.equal(mock.actions.toggleFavorite, undefined)
+
   const first = await mock.invoke("getChannels")
   assert.equal(first.channels[0].title, "News HD")
   assert.equal(first.channels[0].url, "https://stream.example/old.m3u8")
+  assert.equal("favorite" in first.channels[0], false)
   assert.equal(requests, 1)
 
   await mock.invoke("getChannels")
@@ -83,6 +88,34 @@ test("fetches public M3U, caches it, then refreshes expired links", async () => 
   const refreshed = await mock.invoke("getChannels")
   assert.equal(refreshed.channels[0].url, playlistUrl)
   assert.equal(requests, 2)
+})
+
+test("prepends newly added subscriptions and invalidates cached channels immediately", async () => {
+  const customUrl = "https://stream.example/live.m3u8"
+  const mock = createPluginHost({
+    fetchImpl: async (url) => {
+      if (url === customUrl) {
+        return response({ body: m3u("https://stream.example/current.m3u8", "Custom Live") })
+      }
+      return response({ body: m3u("https://stream.example/old.m3u8", "Default Live") })
+    },
+  })
+
+  const initial = await mock.invoke("getChannels")
+  assert.deepEqual(
+    Array.from(initial.channels, (ch) => ch.title),
+    ["Default Live"]
+  )
+
+  await mock.invoke("addSubscription", { name: "自建源", url: customUrl })
+  const subs = mock.invoke("listSubscriptions")
+  assert.equal(subs[0].name, "自建源")
+
+  const updated = await mock.invoke("getChannels")
+  assert.deepEqual(
+    Array.from(updated.channels, (ch) => ch.title),
+    ["Custom Live", "Default Live"]
+  )
 })
 
 test("uses validators on manual refresh and keeps cached channels on 304", async () => {
